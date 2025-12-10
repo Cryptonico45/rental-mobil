@@ -1,0 +1,21 @@
+nohup: ignoring input
+
+> rental-be@1.0.0 start
+> node server.js
+
+[dotenv@17.2.3] injecting env (7) from .env -- tip: 🔐 encrypt with Dotenvx: https://dotenvx.com
+[dotenv@17.2.3] injecting env (0) from .env -- tip: ⚙️  suppress all logs with { quiet: true }
+[dotenv@17.2.3] injecting env (0) from .env -- tip: 🔐 encrypt with Dotenvx: https://dotenvx.com
+[dotenv@17.2.3] injecting env (0) from .env -- tip: 🔐 prevent building .env in docker: https://dotenvx.com/prebuild
+[dotenv@17.2.3] injecting env (0) from .env -- tip: ⚙️  write to custom object with { processEnv: myObject }
+Server is running on port 5000
+Database synchronized
+Login attempt: { email: 'test@example.com', password: 'password123' }
+User found: test@example.com
+Password match: true
+Login attempt: { email: 'admin@admin.com', password: 'password123' }
+User found: admin@admin.com
+Password match: true
+Login attempt: { email: 'test@example.com', password: 'password123' }
+User found: test@example.com
+Password match: true
