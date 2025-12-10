@@ -56,10 +56,10 @@ const CarsManagement = () => {
     } catch (error) {
       // Demo data
       setCars([
-        { id: 1, name: 'Toyota Avanza', brand: 'Toyota', plateNumber: 'B 1234 ABC', pricePerDay: 350000, status: 'available' },
-        { id: 2, name: 'Honda CR-V', brand: 'Honda', plateNumber: 'B 5678 DEF', pricePerDay: 550000, status: 'rented' },
-        { id: 3, name: 'Mitsubishi Pajero', brand: 'Mitsubishi', plateNumber: 'B 9012 GHI', pricePerDay: 750000, status: 'available' },
-        { id: 4, name: 'Toyota Innova', brand: 'Toyota', plateNumber: 'B 3456 JKL', pricePerDay: 450000, status: 'maintenance' },
+        { id: 1, name: 'Toyota Avanza', brand: 'Toyota', plate_number: 'B 1234 ABC', price_per_day: 350000, status: 'available' },
+        { id: 2, name: 'Honda CR-V', brand: 'Honda', plate_number: 'B 5678 DEF', price_per_day: 550000, status: 'rented' },
+        { id: 3, name: 'Mitsubishi Pajero', brand: 'Mitsubishi', plate_number: 'B 9012 GHI', price_per_day: 750000, status: 'available' },
+        { id: 4, name: 'Toyota Innova', brand: 'Toyota', plate_number: 'B 3456 JKL', price_per_day: 450000, status: 'maintenance' },
       ]);
     } finally {
       setIsLoading(false);
@@ -70,7 +70,7 @@ const CarsManagement = () => {
     (car) =>
       car.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       car.brand.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      car.plateNumber.toLowerCase().includes(searchTerm.toLowerCase())
+      car.plate_number.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const handleOpenDialog = (car?: Car) => {
@@ -79,8 +79,8 @@ const CarsManagement = () => {
       setFormData({
         name: car.name,
         brand: car.brand,
-        plateNumber: car.plateNumber,
-        pricePerDay: car.pricePerDay.toString(),
+        plateNumber: car.plate_number,
+        pricePerDay: car.price_per_day.toString(),
         status: car.status,
       });
     } else {
@@ -107,13 +107,20 @@ const CarsManagement = () => {
       };
 
       if (editingCar) {
-        await carAPI.update(editingCar.id, data);
+        await carAPI.update(editingCar.id, {
+          ...data,
+          plate_number: data.plateNumber,
+          price_per_day: data.pricePerDay,
+        });
         toast({ title: 'Berhasil', description: 'Mobil berhasil diupdate' });
       } else {
         const formDataObj = new FormData();
-        Object.entries(data).forEach(([key, value]) => {
-          formDataObj.append(key, value.toString());
-        });
+        formDataObj.append('name', data.name);
+        formDataObj.append('brand', data.brand);
+        formDataObj.append('plate_number', data.plateNumber);
+        formDataObj.append('price_per_day', data.pricePerDay.toString());
+        formDataObj.append('status', data.status);
+
         await carAPI.create(formDataObj);
         toast({ title: 'Berhasil', description: 'Mobil berhasil ditambahkan' });
       }
@@ -278,8 +285,8 @@ const CarsManagement = () => {
                     <TableRow key={car.id}>
                       <TableCell className="font-medium">{car.name}</TableCell>
                       <TableCell>{car.brand}</TableCell>
-                      <TableCell>{car.plateNumber}</TableCell>
-                      <TableCell>Rp {car.pricePerDay.toLocaleString('id-ID')}</TableCell>
+                      <TableCell>{car.plate_number}</TableCell>
+                      <TableCell>Rp {car.price_per_day.toLocaleString('id-ID')}</TableCell>
                       <TableCell>
                         <Badge className={statusColors[car.status]}>
                           {statusLabels[car.status]}

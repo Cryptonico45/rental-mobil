@@ -34,9 +34,15 @@ const DashboardLayout = () => {
     },
     {
       href: '/dashboard/rentals',
-      label: 'Peminjaman',
+      label: 'Manajemen Peminjaman',
       icon: FileText,
-      roles: ['admin', 'petugas', 'peminjam'],
+      roles: ['admin', 'petugas'],
+    },
+    {
+      href: '/dashboard/rentals',
+      label: 'Riwayat Peminjaman',
+      icon: FileText,
+      roles: ['peminjam'],
     },
     {
       href: '/dashboard/transactions',

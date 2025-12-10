@@ -25,10 +25,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   useEffect(() => {
     const storedToken = localStorage.getItem('token');
     const storedUser = localStorage.getItem('user');
-    
-    if (storedToken && storedUser) {
+
+    if (storedToken && storedUser && storedUser !== "undefined") {
       setToken(storedToken);
-      setUser(JSON.parse(storedUser));
+      try {
+        setUser(JSON.parse(storedUser));
+      } catch (e) {
+        console.error("Failed to parse stored user", e);
+        localStorage.removeItem('user');
+        localStorage.removeItem('token');
+      }
+    } else if (storedUser === "undefined") {
+      localStorage.removeItem('user');
     }
     setIsLoading(false);
   }, []);
@@ -37,13 +45,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       const response = await authAPI.login(email, password);
       const { token: newToken, user: userData } = response.data;
-      
+
       localStorage.setItem('token', newToken);
       localStorage.setItem('user', JSON.stringify(userData));
-      
+
       setToken(newToken);
       setUser(userData);
-      
+
       toast({
         title: "Login Berhasil",
         description: `Selamat datang, ${userData.name}!`,
@@ -63,13 +71,13 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       const response = await authAPI.register({ name, email, password, role });
       const { token: newToken, user: userData } = response.data;
-      
+
       localStorage.setItem('token', newToken);
       localStorage.setItem('user', JSON.stringify(userData));
-      
+
       setToken(newToken);
       setUser(userData);
-      
+
       toast({
         title: "Registrasi Berhasil",
         description: "Akun Anda telah dibuat!",

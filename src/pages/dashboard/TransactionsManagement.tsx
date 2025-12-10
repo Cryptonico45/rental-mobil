@@ -67,11 +67,11 @@ const TransactionsManagement = () => {
     } catch (error) {
       // Demo data
       setPayments([
-        { id: 1, rentalId: 1, amount: 1050000, method: 'transfer', paidAt: '2024-12-05T10:00:00Z' },
-        { id: 2, rentalId: 3, amount: 3000000, method: 'cash', paidAt: '2024-12-04T15:30:00Z' },
+        { id: 1, rental_id: 1, amount: 1050000, method: 'transfer', pay_date: '2024-12-05T10:00:00Z', status: 'lunas' },
+        { id: 2, rental_id: 3, amount: 3000000, method: 'cash', pay_date: '2024-12-04T15:30:00Z', status: 'lunas' },
       ]);
       setFines([
-        { id: 1, rentalId: 5, daysLate: 2, amount: 200000, damage: false, scratch: true },
+        { id: 1, rental_id: 5, days_late: 2, late_fee: 200000, total_fine: 200000, amount: 200000, damage: false, scratch: true },
       ]);
     } finally {
       setIsLoading(false);
@@ -84,9 +84,8 @@ const TransactionsManagement = () => {
 
     try {
       await paymentAPI.create({
-        rentalId: parseInt(paymentForm.rentalId),
+        rental_id: parseInt(paymentForm.rentalId),
         amount: parseInt(paymentForm.amount),
-        method: paymentForm.method,
       });
       toast({ title: 'Berhasil', description: 'Pembayaran berhasil dicatat' });
       setIsPaymentDialogOpen(false);
@@ -105,9 +104,8 @@ const TransactionsManagement = () => {
 
     try {
       await fineAPI.create({
-        rentalId: parseInt(fineForm.rentalId),
-        daysLate: parseInt(fineForm.daysLate) || 0,
-        amount: parseInt(fineForm.amount),
+        rental_id: parseInt(fineForm.rentalId),
+        late_days: parseInt(fineForm.daysLate) || 0,
         damage: fineForm.damage,
         scratch: fineForm.scratch,
       });
@@ -226,11 +224,11 @@ const TransactionsManagement = () => {
                     {payments.map((payment) => (
                       <TableRow key={payment.id}>
                         <TableCell>#{payment.id}</TableCell>
-                        <TableCell>#{payment.rentalId}</TableCell>
+                        <TableCell>#{payment.rental_id}</TableCell>
                         <TableCell>Rp {payment.amount.toLocaleString('id-ID')}</TableCell>
                         <TableCell className="capitalize">{payment.method}</TableCell>
                         <TableCell>
-                          {new Date(payment.paidAt).toLocaleDateString('id-ID', {
+                          {new Date(payment.pay_date).toLocaleDateString('id-ID', {
                             day: 'numeric',
                             month: 'short',
                             year: 'numeric',
@@ -347,9 +345,9 @@ const TransactionsManagement = () => {
                     {fines.map((fine) => (
                       <TableRow key={fine.id}>
                         <TableCell>#{fine.id}</TableCell>
-                        <TableCell>#{fine.rentalId}</TableCell>
-                        <TableCell>{fine.daysLate} hari</TableCell>
-                        <TableCell>Rp {fine.amount.toLocaleString('id-ID')}</TableCell>
+                        <TableCell>#{fine.rental_id}</TableCell>
+                        <TableCell>{fine.days_late} hari</TableCell>
+                        <TableCell>Rp {fine.total_fine.toLocaleString('id-ID')}</TableCell>
                         <TableCell>
                           <div className="flex gap-1">
                             {fine.damage && (

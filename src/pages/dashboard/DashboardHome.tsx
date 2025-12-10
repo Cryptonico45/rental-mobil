@@ -1,31 +1,97 @@
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { carAPI, rentalAPI, paymentAPI, Car, Rental, Payment } from '@/lib/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Car, Users, FileText, CreditCard, TrendingUp, Clock } from 'lucide-react';
+import { Car as CarIcon, Users, FileText, CreditCard, TrendingUp, Clock, Loader2 } from 'lucide-react';
 
 const DashboardHome = () => {
   const { user, isAdmin, isPetugas, isPeminjam } = useAuth();
 
-  const adminStats = [
-    { title: 'Total Mobil', value: '24', icon: Car, change: '+2 bulan ini' },
-    { title: 'Total User', value: '156', icon: Users, change: '+12 bulan ini' },
-    { title: 'Peminjaman Aktif', value: '18', icon: FileText, change: '3 pending' },
-    { title: 'Pendapatan', value: 'Rp 45.2M', icon: CreditCard, change: '+15% dari bulan lalu' },
+  const [stats, setStats] = useState({
+    totalCars: 0,
+    activeRentals: 0,
+    totalRevenue: 0,
+    totalUsers: 0, // Mock for now or fetch if user API exists
+    userActiveRentals: 0,
+    userTotalRentals: 0,
+    userTotalSpent: 0,
+  });
+
+  const [recentRentals, setRecentRentals] = useState<Rental[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        if (isAdmin || isPetugas) {
+          const [carsRes, rentalsRes, paymentsRes] = await Promise.all([
+            carAPI.getAll(),
+            rentalAPI.getAll(),
+            paymentAPI.getAll()
+          ]);
+
+          const cars = carsRes.data as Car[];
+          const rentals = rentalsRes.data as Rental[];
+          const payments = paymentsRes.data as Payment[];
+
+          setStats({
+            ...stats,
+            totalCars: cars.length,
+            activeRentals: rentals.filter(r => r.status === 'ongoing' || r.status === 'approved').length,
+            totalRevenue: payments.reduce((acc, curr) => acc + curr.amount, 0),
+            totalUsers: 156 // Placeholder as we don't have user count API yet
+          });
+
+          // Get 5 most recent rentals
+          setRecentRentals(rentals.sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime()).slice(0, 5));
+
+        } else if (isPeminjam && user) {
+          const rentalsRes = await rentalAPI.getByUser(user.id);
+          const userRentals = rentalsRes.data as Rental[];
+
+          // Calculate user spent based on completed rentals or payments? 
+          // Using rental total_price for simplicity, ideally fetch payments by user
+          const totalSpent = userRentals
+            .filter(r => r.status === 'completed' || r.status === 'ongoing')
+            .reduce((acc, curr) => acc + curr.total_price, 0);
+
+          setStats({
+            ...stats,
+            userTotalRentals: userRentals.length,
+            userActiveRentals: userRentals.filter(r => r.status === 'ongoing').length,
+            userTotalSpent: totalSpent
+          });
+
+          setRecentRentals(userRentals.sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime()).slice(0, 5));
+        }
+      } catch (error) {
+        console.error("Failed to fetch dashboard data", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, [user, isAdmin, isPetugas, isPeminjam]);
+
+  const adminCards = [
+    { title: 'Total Mobil', value: stats.totalCars.toString(), icon: CarIcon, change: 'Armada tersedia' },
+    { title: 'Peminjaman Aktif', value: stats.activeRentals.toString(), icon: FileText, change: 'Sedang berjalan' },
+    { title: 'Pendapatan', value: `Rp ${(stats.totalRevenue / 1000000).toFixed(1)}M`, icon: CreditCard, change: 'Total pendapatan' },
+    // { title: 'Total User', value: '156', icon: Users, change: 'Terdaftar' }, // Hidden for now
   ];
 
-  const userStats = [
-    { title: 'Total Sewa', value: '5', icon: Car, change: 'Sejak bergabung' },
-    { title: 'Sewa Aktif', value: '1', icon: Clock, change: 'Berakhir 3 hari lagi' },
-    { title: 'Total Bayar', value: 'Rp 2.8M', icon: CreditCard, change: 'Semua lunas' },
+  const userCards = [
+    { title: 'Total Sewa', value: stats.userTotalRentals.toString(), icon: CarIcon, change: 'Riwayat sewa' },
+    { title: 'Sewa Aktif', value: stats.userActiveRentals.toString(), icon: Clock, change: 'Sedang berjalan' },
+    { title: 'Total Pengeluaran', value: `Rp ${(stats.userTotalSpent / 1000000).toFixed(1)}M`, icon: CreditCard, change: 'Total biaya sewa' },
   ];
 
-  const stats = isAdmin || isPetugas ? adminStats : userStats;
+  const displayStats = isAdmin || isPetugas ? adminCards : userCards;
 
-  const recentActivity = [
-    { action: 'Mobil baru ditambahkan', detail: 'Toyota Fortuner - B 1234 XYZ', time: '2 jam lalu' },
-    { action: 'Peminjaman disetujui', detail: 'Honda CR-V oleh John Doe', time: '4 jam lalu' },
-    { action: 'Pembayaran diterima', detail: 'Rp 1.500.000 - Rental #123', time: '6 jam lalu' },
-    { action: 'Mobil dikembalikan', detail: 'Mitsubishi Pajero - Rental #118', time: '1 hari lalu' },
-  ];
+  if (loading) {
+    return <div className="flex justify-center p-8"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+  }
 
   return (
     <div>
@@ -41,8 +107,8 @@ const DashboardHome = () => {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {stats.map((stat, index) => (
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        {displayStats.map((stat, index) => (
           <Card key={index}>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -58,68 +124,47 @@ const DashboardHome = () => {
         ))}
       </div>
 
-      {/* Recent Activity */}
-      {(isAdmin || isPetugas) && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
-              Aktivitas Terbaru
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
+      {/* Recent Activity / Rentals */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <TrendingUp className="h-5 w-5" />
+            {isAdmin || isPetugas ? 'Peminjaman Terbaru' : 'Riwayat Terbaru'}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {recentRentals.length > 0 ? (
             <div className="space-y-4">
-              {recentActivity.map((activity, index) => (
+              {recentRentals.map((rental, index) => (
                 <div
                   key={index}
                   className="flex items-center justify-between py-3 border-b border-border last:border-0"
                 >
                   <div>
-                    <p className="font-medium text-foreground">{activity.action}</p>
-                    <p className="text-sm text-muted-foreground">{activity.detail}</p>
+                    <p className="font-medium text-foreground">{rental.car?.name || 'Unknown Car'} ({rental.car?.plate_number})</p>
+                    <p className="text-sm text-muted-foreground">
+                      {new Date(rental.start_date).toLocaleDateString()} - {new Date(rental.end_date).toLocaleDateString()}
+                    </p>
                   </div>
-                  <span className="text-xs text-muted-foreground whitespace-nowrap">
-                    {activity.time}
-                  </span>
+                  <div className="text-right">
+                    <span className={`text-xs font-medium px-2 py-1 rounded 
+                            ${rental.status === 'completed' ? 'bg-green-100 text-green-700' :
+                        rental.status === 'ongoing' ? 'bg-blue-100 text-blue-700' :
+                          rental.status === 'pending' ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-700'}`}>
+                      {rental.status}
+                    </span>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Rp {rental.total_price.toLocaleString('id-ID')}
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* User Quick Actions */}
-      {isPeminjam && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Sewa Aktif Anda</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="p-4 rounded-lg bg-muted/50 border border-border">
-              <div className="flex items-center gap-4">
-                <div className="w-20 h-16 rounded bg-muted flex items-center justify-center">
-                  <Car className="h-8 w-8 text-muted-foreground" />
-                </div>
-                <div className="flex-1">
-                  <h4 className="font-semibold text-foreground">Honda CR-V</h4>
-                  <p className="text-sm text-muted-foreground">B 5678 DEF</p>
-                  <p className="text-sm text-muted-foreground">
-                    5 Des 2024 - 8 Des 2024
-                  </p>
-                </div>
-                <div className="text-right">
-                  <span className="inline-block px-2 py-1 text-xs font-medium rounded bg-green-500/10 text-green-600">
-                    Ongoing
-                  </span>
-                  <p className="text-sm font-semibold text-foreground mt-1">
-                    Rp 1.650.000
-                  </p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+          ) : (
+            <p className="text-muted-foreground text-sm">Belum ada aktivitas.</p>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 };

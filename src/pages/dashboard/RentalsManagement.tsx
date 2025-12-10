@@ -43,9 +43,9 @@ const RentalsManagement = () => {
     } catch (error) {
       // Demo data
       setRentals([
-        { id: 1, userId: 1, carId: 1, startDate: '2024-12-05', endDate: '2024-12-08', status: 'ongoing', totalPrice: 1050000, car: { id: 1, name: 'Toyota Avanza', brand: 'Toyota', plateNumber: 'B 1234 ABC', pricePerDay: 350000, status: 'rented' }, user: { id: 1, name: 'John Doe', email: 'john@example.com', role: 'peminjam' } },
-        { id: 2, userId: 2, carId: 2, startDate: '2024-12-10', endDate: '2024-12-12', status: 'pending', totalPrice: 1100000, car: { id: 2, name: 'Honda CR-V', brand: 'Honda', plateNumber: 'B 5678 DEF', pricePerDay: 550000, status: 'available' }, user: { id: 2, name: 'Jane Smith', email: 'jane@example.com', role: 'peminjam' } },
-        { id: 3, userId: 3, carId: 3, startDate: '2024-12-01', endDate: '2024-12-04', status: 'completed', totalPrice: 3000000, car: { id: 3, name: 'Mitsubishi Pajero', brand: 'Mitsubishi', plateNumber: 'B 9012 GHI', pricePerDay: 750000, status: 'available' }, user: { id: 3, name: 'Bob Wilson', email: 'bob@example.com', role: 'peminjam' } },
+        { id: 1, user_id: 1, car_id: 1, start_date: '2024-12-05', end_date: '2024-12-08', status: 'ongoing', total_price: 1050000, car: { id: 1, name: 'Toyota Avanza', brand: 'Toyota', plate_number: 'B 1234 ABC', price_per_day: 350000, status: 'rented' }, user: { id: 1, name: 'John Doe', email: 'john@example.com', role: 'peminjam' } },
+        { id: 2, user_id: 2, car_id: 2, start_date: '2024-12-10', end_date: '2024-12-12', status: 'pending', total_price: 1100000, car: { id: 2, name: 'Honda CR-V', brand: 'Honda', plate_number: 'B 5678 DEF', price_per_day: 550000, status: 'available' }, user: { id: 2, name: 'Jane Smith', email: 'jane@example.com', role: 'peminjam' } },
+        { id: 3, user_id: 3, car_id: 3, start_date: '2024-12-01', end_date: '2024-12-04', status: 'completed', total_price: 3000000, car: { id: 3, name: 'Mitsubishi Pajero', brand: 'Mitsubishi', plate_number: 'B 9012 GHI', price_per_day: 750000, status: 'available' }, user: { id: 3, name: 'Bob Wilson', email: 'bob@example.com', role: 'peminjam' } },
       ]);
     } finally {
       setIsLoading(false);
@@ -111,10 +111,10 @@ const RentalsManagement = () => {
     <div>
       <div className="mb-6">
         <h1 className="text-2xl md:text-3xl font-bold text-foreground">
-          {isPeminjam ? 'Riwayat Peminjaman' : 'Manajemen Peminjaman'}
+          {(isAdmin || isPetugas) ? 'Manajemen Peminjaman' : 'Riwayat Peminjaman'}
         </h1>
         <p className="text-muted-foreground">
-          {isPeminjam ? 'Lihat status peminjaman Anda' : 'Kelola semua permintaan peminjaman'}
+          {(isAdmin || isPetugas) ? 'Kelola daftar peminjaman mobil' : 'Daftar riwayat sewa mobil Anda'}
         </p>
       </div>
 
@@ -172,15 +172,15 @@ const RentalsManagement = () => {
                       <TableCell>
                         <div>
                           <p className="font-medium">{rental.car?.name}</p>
-                          <p className="text-sm text-muted-foreground">{rental.car?.plateNumber}</p>
+                          <p className="text-sm text-muted-foreground">{rental.car?.plate_number}</p>
                         </div>
                       </TableCell>
                       {(isAdmin || isPetugas) && (
                         <TableCell>{rental.user?.name}</TableCell>
                       )}
-                      <TableCell>{new Date(rental.startDate).toLocaleDateString('id-ID')}</TableCell>
-                      <TableCell>{new Date(rental.endDate).toLocaleDateString('id-ID')}</TableCell>
-                      <TableCell>Rp {rental.totalPrice.toLocaleString('id-ID')}</TableCell>
+                      <TableCell>{new Date(rental.start_date).toLocaleDateString('id-ID')}</TableCell>
+                      <TableCell>{new Date(rental.end_date).toLocaleDateString('id-ID')}</TableCell>
+                      <TableCell>Rp {rental.total_price.toLocaleString('id-ID')}</TableCell>
                       <TableCell>
                         <Badge className={statusColors[rental.status]}>
                           {statusLabels[rental.status]}
